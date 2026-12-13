@@ -1,0 +1,134 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Télécharger vidéo gratuit</title>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+  :root { --blue:#1546b0; --white:#fbfcff; --ink:#0d1b3d; --yellow:#ffc933; }
+  * { box-sizing:border-box; }
+  body { margin:0; min-height:100vh; background:var(--blue); color:var(--white);
+         font-family:"Bricolage Grotesque",system-ui,sans-serif; }
+  main { max-width:760px; margin:0 auto; padding:10vh 20px; }
+  h1 { font-size:clamp(2.8rem,10vw,5.5rem); line-height:.95; margin:0 0 16px; font-weight:800; }
+  p { font-size:1.2rem; margin:0 0 32px; }
+  .box { background:var(--white); color:var(--ink); padding:20px;
+         border-radius:120px 120px 16px 16px; padding-top:64px; }
+  input[type=url] { width:100%; font:inherit; font-size:1.1rem; padding:16px;
+         border:2px solid var(--blue); border-radius:10px; }
+  fieldset { border:0; padding:0; margin:16px 0; display:flex; flex-wrap:wrap; gap:8px; }
+  legend { margin-bottom:8px; font-weight:600; }
+  fieldset label { border:2px solid var(--blue); border-radius:99px; padding:8px 18px; cursor:pointer; }
+  fieldset input { accent-color:var(--blue); }
+  button { width:100%; font:inherit; font-size:1.3rem; font-weight:800; padding:16px;
+         border:0; border-radius:10px; background:var(--yellow); color:var(--ink); cursor:pointer; }
+  button:disabled { opacity:.6; cursor:wait; }
+  h2 { font-size:1.8rem; margin:56px 0 16px; }
+  .sites { display:grid; grid-template-columns:repeat(auto-fit,minmax(140px,1fr)); gap:10px; }
+  .sites button, #paste { background:var(--white); color:var(--ink); font-size:1.05rem; padding:14px; }
+  #paste { border:2px solid var(--blue); margin-top:8px; font-size:1rem; padding:10px; }
+  li, details { margin-bottom:12px; line-height:1.5; }
+  summary { cursor:pointer; font-weight:600; }
+  :focus-visible { outline:3px solid var(--yellow); outline-offset:2px; }
+  #msg { margin:14px 0 0; font-size:1rem; min-height:1.3em; }
+</style>
+</head>
+<body>
+<main>
+  <h2 style="text-align:center">Télécharger vidéo gratuit</h2>
+  <p>Collez le lien, choisissez la qualité et récupérez votre vidéo.</p>
+  <form class="box" id="f">
+    <input type="url" id="url" required placeholder="https://..." aria-label="Lien de la vidéo">
+    <button type="button" id="paste">Coller lien</button>
+    <fieldset>
+      <legend>Qualité</legend>
+      <label><input type="radio" name="q" value="360"> 360p</label>
+      <label><input type="radio" name="q" value="720" checked> 720p</label>
+      <label><input type="radio" name="q" value="1080"> 1080p</label>
+      <label><input type="radio" name="q" value="mp3"> MP3</label>
+    </fieldset>
+    <button id="btn">Télécharger</button>
+    <progress id="bar" max="100" value="0" hidden style="width:100%;height:18px;margin-top:14px;accent-color:var(--blue)"></progress>
+    <p id="msg" role="status"></p>
+  </form>
+  <h2>Plateformes</h2>
+  <div class="sites">
+    <button type="button">YouTube</button>
+    <button type="button">TikTok</button>
+    <button type="button">Instagram</button>
+    <button type="button">Facebook</button>
+    <button type="button">X (Twitter)</button>
+    <button type="button">Reddit</button>
+    <button type="button">Pinterest</button>
+    <button type="button">Vimeo</button>
+    <button type="button">Dailymotion</button>
+    <button type="button">SoundCloud</button>
+    <button type="button">Twitch</button>
+    <button type="button">VK</button>
+  </div>
+  <h2>Comment ça marche</h2>
+  <ol>
+    <li>Copiez le lien de la vidéo.</li>
+    <li>Collez-le dans le champ et choisissez la qualité.</li>
+    <li>Cliquez sur « Télécharger » et patientez un instant.</li>
+  </ol>
+  <h2>Questions fréquentes</h2>
+  <details><summary>Est-ce gratuit ?</summary>Oui, c’est gratuit.</details>
+  <details><summary>Je veux seulement le son</summary>Choisissez MP3 avant de télécharger.</details>
+  <details><summary>Pourquoi une vidéo ne se télécharge-t-elle pas ?</summary>Elle est peut-être privée ou protégée, ou le site demande un compte.</details>
+</main>
+<script>
+const f = document.getElementById('f'), btn = document.getElementById('btn'),
+      msg = document.getElementById('msg');
+const input = document.getElementById('url');
+document.querySelectorAll('.sites button').forEach(b => b.addEventListener('click', () => {
+  input.placeholder = 'Collez un lien ' + b.textContent + ' ici';
+  input.focus();
+  f.scrollIntoView({ behavior: 'smooth' });
+}));
+document.getElementById('paste').addEventListener('click', async () => {
+  try { input.value = await navigator.clipboard.readText(); }
+  catch { input.focus(); msg.textContent = 'Collez avec Ctrl+V.'; }
+});
+f.addEventListener('submit', async e => {
+  e.preventDefault();
+  btn.disabled = true;
+  msg.textContent = 'Téléchargement en cours, patientez…';
+  const bar = document.getElementById('bar');
+  const job = Date.now() + '-' + Math.random().toString(36).slice(2);
+  bar.value = 0;
+  bar.hidden = false;
+  const timer = setInterval(async () => {
+    const p = await (await fetch('/progress/' + job)).json();
+    if (!btn.disabled) return;
+    bar.value = p.percent;
+    msg.textContent = p.text;
+  }, 1000);
+  try {
+    const res = await fetch('/download', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ url: document.getElementById('url').value, quality: f.q.value, job })
+    });
+    if (!res.ok) throw new Error((await res.json()).error);
+    const header = res.headers.get('Content-Disposition') || '';
+    const utf = header.match(/filename\*=UTF-8''([^;]+)/);
+    const plain = header.match(/filename="?([^";]+)/);
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(await res.blob());
+    a.download = utf ? decodeURIComponent(utf[1]) : plain ? plain[1] : 'video.mp4';
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(a.href), 60000);
+    msg.textContent = 'Terminé ! Regardez dans vos Téléchargements.';
+  } catch (err) {
+    msg.textContent = err.message;
+  } finally {
+    clearInterval(timer);
+    bar.hidden = true;
+    btn.disabled = false;
+  }
+});
+</script>
+</body>
+</html>
